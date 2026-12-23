@@ -1,6 +1,7 @@
 // `pnpm build:package`: makes the npm package in `dist`, from the same engine,
 // sounds, sliders and undo as the site. `index.js` is for React, `vanilla.js`
-// works without it, and `panel.js` is only ever loaded in development.
+// works without it, `panel.js` is only ever loaded in development, and `cli.js`
+// is the command that puts sounds in a project.
 import {
   copyFileSync,
   mkdirSync,
@@ -208,6 +209,17 @@ function notices() {
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
+// `npx tonette add`, which runs in Node and shares nothing with the rest.
+await build({
+  absWorkingDir: root,
+  entryPoints: ["package/cli.ts"],
+  outfile: join(out, "cli.js"),
+  bundle: true,
+  platform: "node",
+  format: "esm",
+  target: "node18",
+  legalComments: "none",
+});
 const css = await styles();
 for (const { path, text } of result.outputFiles) {
   if (path.endsWith(".css")) continue;
@@ -252,7 +264,10 @@ writeFileSync(
       author: "Pratik (https://github.com/maybepratikk)",
       repository: { type: "git", url: `git+${github}.git` },
       bugs: `${github}/issues`,
+      homepage: "https://tonette.maybepratik.com",
       type: "module",
+      bin: { [packageName]: "cli.js" },
+      engines: { node: ">=18" },
       sideEffects: false,
       main: "./index.js",
       types: "./index.d.ts",

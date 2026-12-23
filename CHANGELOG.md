@@ -2,6 +2,10 @@
 
 What's new in the `tonette` package on npm. Before 1.0, a new middle number can change how something works or sounds, and a new last number doesn't.
 
+## 0.2.0
+
+TODO
+
 ## 0.1.0
 
 The first version.

@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "build:package": "node package/build.mjs"
+    "build:package": "node package/build.mjs",
+    "test:package": "node --test package/test.mjs"
   },
   "dependencies": {
     "allo-font": "^1.2.5",
