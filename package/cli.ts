@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// `npx tonette add <code>`: puts someone's sounds in their project. The code is
-// from a stranger as far as this knows: it only ever becomes known names and
-// numbers in a range (src/lib/code.ts), and is never run, shown or passed on.
+// `npx tonette add <code>`: puts someone's sounds in their project. It gets the
+// design with that code from the site, which is a stranger's as far as this
+// knows: it only ever becomes known names and numbers in a range
+// (src/lib/code.ts), and is never run, shown or passed on.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -18,7 +19,8 @@ import { fromCode, isCoded } from "@/lib/code";
 import type { CodedSounds } from "@/lib/code";
 import { defaults, type Sound } from "@/lib/engine";
 import { soundsFile } from "@/lib/prompt";
-import { packageName, packageVersion } from "@/lib/site";
+import { isShortCode, shortCode } from "@/lib/short-code";
+import { guideUrl, host, packageName, packageVersion } from "@/lib/site";
 import { soundsCode } from "@/lib/sounds-code";
 import {
   addAfter,
@@ -34,9 +36,7 @@ import {
   uses,
 } from "./edit";
 
-const SITE = "https://tonette.maybepratik.com";
-const GUIDE =
-  "https://github.com/maybepratikk/tonette/blob/main/docs/using-the-sounds.md";
+const SITE = `https://${host}`;
 
 const HELP = `${packageName} ${packageVersion}
 
@@ -46,7 +46,7 @@ const HELP = `${packageName} ${packageVersion}
 
   --yes                    Doesn't ask anything
 
-Design your sounds and get the code at ${SITE}`;
+Design your sounds and get their code at ${SITE}`;
 
 /** Something people can do something about. */
 class Stop extends Error {}
@@ -244,6 +244,58 @@ async function isSound(file: string, before: string, after: string) {
 
 // The sounds
 
+/** The most a design can be, so nothing endless is read. */
+const MOST = 20_000;
+
+/** The sounds saved on the site under a code, or a link that ends in one. */
+async function designOf(text: string): Promise<CodedSounds> {
+  const again = `Copy it again at ${SITE}. Nothing was changed.`;
+  const [, address, code] =
+    text.match(/^(?:(?:https?:\/\/)?([^/\s]+)\/s\/)?([^/\s]+)\/?$/) ?? [];
+  if (!code || !isShortCode(code))
+    throw new Stop(`That isn't a code from Tonette. ${again}`);
+  // Only from the site, or from one that's being worked on here.
+  const isHere = /^(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(address ?? "");
+  if (address && address !== host && !isHere)
+    throw new Stop(`Designs are only at ${SITE}. Nothing was changed.`);
+  const from = isHere ? `http://${address}` : SITE;
+
+  let status: number;
+  let design: string;
+  try {
+    const response = await fetch(`${from}/s/${code}/design`, {
+      redirect: "error",
+      signal: AbortSignal.timeout(20_000),
+    });
+    ({ status } = response);
+    design = "";
+    const reader = response.body?.getReader();
+    const decoder = new TextDecoder();
+    while (reader && design.length <= MOST) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      design += decoder.decode(value, { stream: true });
+    }
+    if (design.length > MOST) await reader?.cancel();
+  } catch {
+    throw new Stop(
+      `${from} can't be reached, so your sounds can't be fetched. Check the connection and run this again. Nothing was changed.`,
+    );
+  }
+  if (status === 404)
+    throw new Stop(`There's no design with the code ${code}. ${again}`);
+  if (status !== 200)
+    throw new Stop(
+      `${from} can't give the design right now (${status}). Run this again in a minute. Nothing was changed.`,
+    );
+  // The code is made from the design, so another one can't pass for it.
+  if (shortCode(design) !== code)
+    throw new Stop(
+      `What ${from} gave isn't the design with that code. Nothing was changed.`,
+    );
+  return fromCode(design);
+}
+
 const MARK = /^\/\/ Designed on Tonette \((\w+)\)/m;
 type Loose = Record<string, unknown>;
 
@@ -267,7 +319,7 @@ const markOf = (sounds: Record<string, unknown>) =>
     .slice(0, 8);
 
 function newFile(sounds: CodedSounds, typed: boolean) {
-  const note = `// Designed on Tonette (${markOf(sounds)}). Change them in the panel on localhost, or\n// design more at ${SITE} and run its command again.\n`;
+  const note = `// Designed on Tonette (${markOf(sounds)}). Change them in the toolbar on localhost, or\n// design more at ${SITE} and add those.\n`;
   const code = soundsFile(sounds);
   return (
     note +
@@ -402,12 +454,12 @@ const byHand = (from: string | null, react = true) =>
       ].map((line) => (line ? `    ${line}` : ""));
 
 async function add(code: string | undefined, yes: boolean) {
-  const sounds = code === undefined ? null : fromCode(code);
   const packages = dependencies();
+  const sounds = code === undefined ? null : await designOf(code);
   const react = !!packages.react;
   if (!react && !sounds)
     throw new Stop(
-      `This isn't a React app. See "Without React" in ${GUIDE}, or run this in the folder of your app.`,
+      `This isn't a React app. See "Without React" in ${guideUrl}, or run this in the folder of your app.`,
     );
   const changes: Change[] = [];
   /** What's left for the person, if this can't do it. */
@@ -459,7 +511,7 @@ async function add(code: string | undefined, yes: boolean) {
       const next = updated(read(from.file), from.name, sounds);
       if (!next)
         throw new Stop(
-          `${show(from.file)} has more in it than sounds, so it's left alone. Copy your sounds.ts from ${SITE}/#install instead.`,
+          `${show(from.file)} has more in it than sounds, so it's left alone. Move the rest out of it, and run this again.`,
         );
       if (next.changed.length && next.edited) {
         const which = `${next.changed.length === 44 ? "all 44 sounds" : list(next.changed)}`;
@@ -573,7 +625,7 @@ async function add(code: string | undefined, yes: boolean) {
   );
   if (!react)
     return console.log(
-      `\nPut this in code that runs in the browser once, as your page loads:\n\n${left.join("\n")}\n\nThe panel to change them in your app needs React, so change these on\n${SITE} and run its command again.`,
+      `\nPut this in code that runs in the browser once, as your page loads:\n\n${left.join("\n")}\n\nThe toolbar to change them in your app needs React, so change these on\n${SITE} and add those.`,
     );
   if (left.length) {
     const where = near ? show(near) : "your root layout";
@@ -582,8 +634,15 @@ async function add(code: string | undefined, yes: boolean) {
     );
   }
   console.log(
-    `\nStart your app and press a button. The panel is at the bottom right, on\nlocalhost only: production builds leave it out.`,
+    `\nStart your app and press a button. The toolbar is at the bottom right, on\nlocalhost only: production builds leave it out.`,
   );
+  // Without anyone to ask it's mostly an agent, and the README has the rest.
+  if (yes)
+    console.log(
+      faint(
+        `\nCoding agents: node_modules/${packageName}/README.md says what to check and suggest next.`,
+      ),
+    );
 }
 
 /** A layout with the element in it, or null to leave it alone. */

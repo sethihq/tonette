@@ -12,26 +12,29 @@
 
 ## Overview
 
-Tonette is a site and an npm package. The sounds are edited and played in the browser. The server only reads the design of other sites. There's no database and there are no accounts.
+Tonette is a site and an npm package. The sounds are edited and played in the browser. The server reads the design of other sites, and keeps the sounds people copy under a short code. There are no accounts.
 
 <p align="center">
-  <img src="images/architecture.png" alt="In the browser, the panel and examples change the store, the store feeds the engine, and the checker measures what the engine plays. On the server, /design reads another site for the store. The store's sounds go into a command or a file, for your project, which plays them with the package from npm." width="960">
+  <img src="images/architecture.png" alt="In the browser, the panel and examples change the store, the store feeds the engine, and the checker measures what the engine plays. On the server, /design reads another site for the store. /s saves the store's sounds when you copy them, for your project, which plays them with the package from npm." width="960">
 </p>
 
 ## Routes
 
-| Route          | What it does                                                             |
-| -------------- | ------------------------------------------------------------------------ |
-| `/`            | The whole site                                                           |
-| `/changelog`   | What's new in each version, from `CHANGELOG.md`                          |
-| `/colophon`    | Who and what made it                                                     |
-| `/design?url=` | Returns a page's corners, timing, easing, spacing and lightness, as JSON |
+| Route              | What it does                                                                    |
+| ------------------ | ------------------------------------------------------------------------------- |
+| `/`                | The whole site                                                                  |
+| `/changelog`       | What's new in each version, from `CHANGELOG.md`                                 |
+| `/colophon`        | Who and what made it                                                            |
+| `/design?url=`     | Returns a page's corners, timing, easing, spacing and lightness, as JSON        |
+| `/s`               | Takes a design and gives its short code                                         |
+| `/s/<code>`        | Opens the design on the site. Coding agents get the steps to install it instead |
+| `/s/<code>/design` | The design itself, for the page and for `npx tonette add`                       |
 
 ## The engine
 
-`src/lib/engine.ts` is the synthesizer, and `src/lib/motion.ts` makes the movement. The site and the package both use them as they are. They're also in what people copy from **Other ways to take it**: `loaders/engine-source.mjs` turns them into text and JavaScript for that when the site is built.
+`src/lib/engine.ts` is the synthesizer, and `src/lib/motion.ts` makes the movement. The site and the package both use them as they are.
 
-That puts two rules on them. They can't import anything they don't bring along, and every function they export needs its return type written out, or the build stops with an error.
+That puts a rule on them: every function they export needs its return type written out, or the package's build stops with an error.
 
 ## How a set is made
 
@@ -56,25 +59,29 @@ Every change goes through `change()` in `store.ts`, with a label. That's what ma
 
 The build also puts together the types, the licences of what's inside the panel, and `package.json`. It stops if the README misses a sound or the changelog misses the version.
 
-The command people copy ends in a code, made and read by `src/lib/code.ts`. It holds what's different from one of nine sets: the originals as they were in 0.2.0, and each preset. Those are frozen in `code-sets.ts`, so a code keeps its sounds when the originals change. Most are under a thousand characters. Four of those are a version and a checksum, so one that's cut short is refused.
+People copy a sentence or a command with a short code in it, like `k7f2x9ab`. It's the start of the SHA-256 of their design (`short-code.ts`). So the page can show it at once, the same sounds have the same code, and the command can check that it got the right ones. The design is saved when they press **Copy**. If that fails, nothing is copied.
 
-`package/cli.ts` finds the package manager and the layout, and `package/edit.ts` changes code as text, so nothing else in a file moves. The code comes from a stranger, so reading it only ever gives the 44 names and values their sliders can have.
+What's saved is the design in short (`code.ts`): what's different from one of nine sets, the originals as they were in 0.2.0 and each preset. Those are frozen in `code-sets.ts`, so a design keeps its sounds when the originals change. Most are under a thousand characters.
 
-`prompt.ts` writes the prompt people copy from the site, and `toolbar/prompt.ts` the one from the panel. They share the parts they have in common.
+`package/cli.ts` finds the package manager and the layout, and `package/edit.ts` changes code as text, so nothing else in a file moves. A design comes from a stranger, so reading it only ever gives the 44 names and values their sliders can have. That's checked as it's saved, and again in the command.
+
+`prompt.ts` writes the steps for a coding agent. `/s/<code>` gives them, and the package's README has the same ones. `toolbar/prompt.ts` writes the prompt from the toolbar, and they share the parts they have in common.
 
 > [!IMPORTANT]
 > A project's `sounds` file leaves out every setting that has its default, to stay short. So the `defaults` in `engine.ts` can never change, or sounds people already have would change with them. The original sounds can: the command puts all 44 in the file, so nobody depends on them without knowing.
 
 ## What's saved
 
-Everything is kept in the browser's `localStorage`:
+On the server, only the designs people copied, each under `design:<code>` in a Redis database (`designs.ts`). It holds the settings of the sounds and nothing else: no names, no addresses, and not the site they were matched to. Designs aren't changed or removed. In development they're in memory, until the server restarts. Without a database the page says that changes can't be saved, and offers no links.
 
-| Key                 | What it holds                                                                                                     |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `ui-sounds`         | The preset or match, the five sliders, your linked changes, what differs or is detached, and your package manager |
-| `ui-sounds-history` | The last 100 steps, for undo and redo                                                                             |
-| `tonette-tried`     | That the panel has been opened, so the "Try it out" note doesn't come back                                        |
-| `tonette-muted`     | That the page is muted                                                                                            |
+The rest is kept in the browser's `localStorage`:
+
+| Key                 | What it holds                                                                                                                                 |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ui-sounds`         | The preset or match, the five sliders, your linked changes, what differs or is detached, and whether you install with an agent or by yourself |
+| `ui-sounds-history` | The last 100 steps, for undo and redo                                                                                                         |
+| `tonette-tried`     | That the panel has been opened, so the "Try it out" note doesn't come back                                                                    |
+| `tonette-muted`     | That the page is muted                                                                                                                        |
 
 The first two keys use the name the project had at first, so what people saved then still loads. `saved.ts` also reads older versions of what's saved. From before the sounds were linked, the set gets its scale and beat, and every setting someone changed on a single sound keeps its value, detached.
 
@@ -82,7 +89,6 @@ The first two keys use the name the project had at first, so what people saved t
 
 ```text
 docs/                        these guides and their pictures
-loaders/engine-source.mjs    the engine as text, JavaScript and types
 package/                     what's published on npm: its entries, README and build
 toolbar/                     what listens to an app, and the panel in it
 src/
@@ -93,6 +99,7 @@ src/
     robots.ts, sitemap.ts    what search engines may read, and where it is
     changelog/, colophon/    the two pages of text
     design/route.ts          reads the design of a site
+    s/                       saves designs, opens them and gives agents their steps
   components/                the panel, the sliders and the page's sections
     examples/                the live examples, a file per group
   lib/
@@ -116,9 +123,12 @@ src/
     read-design.ts           finds a design in a page, CSS or tokens
     read-page.ts             works out the CSS for a page's buttons
     css.ts                   reads CSS rules and their values
-    prompt.ts                the prompt, and the file with someone's sounds
-    install.ts               the install commands
-    export.ts                the TypeScript file and the console snippet
+    code.ts, code-sets.ts    a design in short, and the sets it starts from
+    short-code.ts            a design's name in links and commands
+    designs.ts               where designs are kept, on the server
+    rate-limit.ts            how often someone may save, open and read
+    install.ts               what people copy, and saving their design first
+    prompt.ts                the steps for coding agents, and the file with someone's sounds
     site.ts                  the name, the tab's title, the description, and the package's name and version
     site-url.ts              the site's address
 ```

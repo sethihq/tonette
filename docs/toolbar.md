@@ -13,7 +13,7 @@ The toolbar is part of the `tonette` package, for React and Next.js apps. Add on
 The quickest way is one command, in the folder of your app. The site gives you one with a code in it, which also brings the sounds you designed there.
 
 ```bash
-npx tonette@latest add
+npx tonette add
 ```
 
 By hand, install the package. It needs React 18 or later.

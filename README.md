@@ -9,12 +9,12 @@
   <a href="#status">Status</a>
 </p>
 
-[Tonette](https://tonette.maybepratik.com) is a website for designing interface sounds. Drag a slider, hear the change on a live example, then run one command to put the whole set in your app. The panel you design with comes along, on localhost only.
+[Tonette](https://tonette.maybepratik.com) is a website for designing interface sounds. Drag a slider, hear the change on a live example, then give your coding agent one sentence, or run one command, to put the whole set in your app. A toolbar comes along to keep tuning them there, on localhost only.
 
 There are no audio files. Every sound is made by code as it plays, so the 44 sounds and what plays them come to about 6 KB zipped.
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="Opening the panel, picking the Bubble preset, raising the pitch of every sound, playing one, then copying the command." width="960">
+  <img src="docs/images/demo.gif" alt="Opening the panel, picking the Bubble preset, raising the pitch of every sound, playing one, then copying it for a coding agent." width="960">
 </p>
 
 ## What you can do
@@ -24,8 +24,9 @@ There are no audio files. Every sound is made by code as it plays, so the 44 sou
 - **Match your site.** Paste a link. Tonette reads the page's corners, timing, easing, spacing and lightness, and makes sounds to suit.
 - **Check the set.** The sound checker listens to all 44 and finds what's too loud, too long, too quiet, too sharp or too alike. It can fix them too.
 - **Go back and forth.** Every change can be undone, up to 100 steps, even after a reload.
-- **Put it in your app.** Run one command, hand a prompt to your coding agent, or install it by hand. You can also save the sounds as TypeScript, a console snippet or WAV files.
-- **Keep tuning them there.** The package brings a panel that shows on localhost only.
+- **Put it in your app.** One sentence for your coding agent, or one command for you. They stay as short however much you change.
+- **Keep tuning them there.** The package brings a toolbar that shows on localhost only.
+- **Share it.** The link to a design opens it on the site, for anyone.
 
 ## Quick start
 
@@ -44,33 +45,31 @@ Open [localhost:3000](http://localhost:3000) and press **Edit** at the top right
 
 ## Use the sounds
 
-Press **Copy command** in the panel, and run it in your own project:
+Go to **Install** on the site, choose **Agent** and press **Copy**. Paste it to your coding agent, in your own project:
+
+> Install tonette and set it up in my app with tonette.maybepratik.com/s/k7f2x9ab
+
+The link holds your design. Your agent sets it up, then suggests where sounds like success and error would fit, and adds the ones you choose.
+
+Rather do it yourself? **Manual** gives you the command it runs:
 
 ```bash
-npx tonette@latest add <code>
+npx tonette add k7f2x9ab
 ```
 
-The code holds your whole set. The command:
+It installs the package `tonette`, saves your 44 sounds in a file exactly as you designed them, and adds `<Sounds />` to your layout. That gives buttons, switches, menus and the like their sounds. You see the changes first, and it asks before it makes them.
 
-1. installs the package `tonette`, with npm, pnpm, Yarn or Bun, whichever the project uses
-2. saves your 44 sounds in a file, exactly as you designed them
-3. adds `<Sounds />` to your layout, which gives buttons, switches, menus and the like their sounds
-
-It shows you what it's about to change, and asks first. It works in React apps made with Next.js or Vite. Anywhere else, it saves the sounds and tells you which lines to add.
-
-On localhost, your app now has the panel as well, so you can keep tuning the sounds where they play. Changed something on the site instead? Copy the command again and run it. `npx tonette@latest remove` takes everything out.
-
-Rather have your coding agent do it? **Copy prompt**, in the site's Install section, has it run the same command and then suggest where other sounds would fit.
+It works in React apps made with Next.js or Vite. Anywhere else, it saves the sounds and tells you which lines to add. Changed something on the site? Copy again, and your sounds are updated. `npx tonette remove` takes everything out.
 
 [Using the sounds](docs/using-the-sounds.md) covers the rest, also without React.
 
 ## How it works
 
 <p align="center">
-  <img src="docs/images/install.png" alt="Design your sounds on the site, run one command in your project, and tune them in your own app, where the panel shows on localhost only." width="960">
+  <img src="docs/images/install.png" alt="Design your sounds on the site, give your coding agent one sentence or run one command, and tune them in your own app, where a toolbar shows on localhost only." width="960">
 </p>
 
-Your sounds are plain settings in a file of your own. The package has the code that plays them, which is the same code this site uses, so what you hear is what you get. Nothing is stored here, and there are no accounts. Once it's installed, your app needs nothing from this site.
+Your sounds are plain settings in a file of your own. The package has the code that plays them, which is the same code this site uses, so what you hear is what you get. There are no accounts. A design is only saved when you copy it, and only its sound settings are. Once it's installed, your app needs nothing from this site.
 
 ## Documentation
 

@@ -4,22 +4,28 @@ Interface sounds for the web, made by code. Add one line and your React app has 
 
 - **44 sounds, no audio files.** Every one is made with the Web Audio API as it plays.
 - **They play by themselves.** Buttons, switches, tabs, menus, dialogs and sliders need no handlers.
-- **Tune them in your own app.** A panel on localhost changes them as you listen. Production builds leave it out.
+- **Tune them in your own app.** A toolbar on localhost changes them as you listen. Production builds leave it out.
 - **No dependencies.** The sounds and what plays them add about 9 KB zipped to your app.
 
 ![A settings page with three switches. The Tonette panel floats at the bottom right, showing the Toggle sound that was just played.](https://raw.githubusercontent.com/maybepratikk/tonette/main/docs/images/toolbar.png)
 
 ## Install
 
+Tell your coding agent:
+
+> Install tonette and set it up in my app
+
+Or run this in your app's folder:
+
 ```bash
-npx tonette@latest add
+npx tonette add
 ```
 
-It installs the package and adds `<Sounds />` to your layout, in Next.js and Vite apps with React 18 or later. It shows you the change and asks first.
+Either way it installs the package and adds `<Sounds />` to your layout, in Next.js and Vite apps with React 18 or later. The command shows you the change and asks first.
 
-Want sounds of your own? Design them at [tonette.maybepratik.com](https://tonette.maybepratik.com). It gives you this command with a code that holds your whole set. Run it again with a new code to update them.
+Want sounds of your own? Design them at [tonette.maybepratik.com](https://tonette.maybepratik.com). It gives you the same line with a short code for your design, like `npx tonette add k7f2x9ab`. Run it again with another code to update them. Once they're in your project, it needs nothing from the site.
 
-`npx tonette@latest remove` takes it all out. [Without React](#without-react) works too.
+`npx tonette remove` takes it all out. [Without React](#without-react) works too.
 
 ## By hand
 
@@ -187,6 +193,69 @@ play("success");
 It also has `isMuted`, `setMuted`, `animate`, `motion`, `motionCss` and `sounds`.
 
 In a React server component, read `sounds` or call `motionCss` from here too. What comes from `tonette` itself only works in the browser.
+
+## For coding agents
+
+If you were asked to install or set up Tonette, do this.
+
+### 1.Run this
+
+Run it in the folder of the app that renders the page:
+
+```bash
+npx tonette@latest add --yes
+```
+
+It installs `tonette` with the package manager the project uses and adds `<Sounds />` to the root layout. A project that has it already is only updated. If it says that something is left to add by hand, add exactly that. If it fails, say what it said, and don't write any sounds yourself.
+
+There's no sounds file, as the package plays its own sounds. If you were given a link to a design, like `tonette.maybepratik.com/s/k7f2x9ab`, put its last part after `add`: `npx tonette@latest add k7f2x9ab --yes`.
+
+### 2. Check it
+
+1. Run the project's type check, and its linter if it has one.
+2. Start the app in development if you can, and see that it loads without errors. If you can look at the page, the toolbar is at the bottom right.
+
+### 3. Suggest where other sounds fit, and wait
+
+`<Sounds />` sees that a button was pressed, but not whether a save worked. The app has to say that itself, in client code, right where the outcome is known:
+
+```ts
+import { play } from "tonette";
+
+play("success");
+```
+
+The button still taps when it's pressed, and this follows once the outcome is known. If pressing something always means the same, like copying a link, `data-sound="copy"` on that button is better: it plays that instead of the tap, and needs no `play`.
+
+These are the ones for outcomes:
+
+- `success`: something went through: a save, a payment, a sign-up
+- `complete`: something that took a while is done: an upload, an export
+- `failure`: something broke or didn't go through
+- `error`: a short no: a field that isn't right
+- `warning`: something needs attention before it goes wrong
+- `info`: a neutral message appears
+- `notify`: a notification arrives by itself
+- `send`: a message or a form is on its way
+- `receive`: a message comes in
+- `delete`: something is gone
+- `undo`: a step back
+- `copy`: something was copied
+- `add`: something goes into a bag or a list
+- `like`: a like or a favourite
+- `achievement`: a rare moment worth celebrating
+
+Look through the code for a few moments that matter to the person using the app, like something saved, sent, failed or deleted. Leave out what happens all the time, like typing, and what has a `play` or `data-sound` already. An app where everything makes a sound gets tiring, so suggest six at most, and none if nothing fits.
+
+**Don't add these yet.** List them, each with its file and line, what happens there and the sound you'd use. Ask which ones to add, then stop and wait for the answer. Add only the ones that are chosen.
+
+### Limits
+
+- Change nothing else: no other behaviour, styles or text.
+- Don't commit.
+- Don't add any other packages, or wrappers and handlers of your own for what `<Sounds />` already does.
+
+After steps 1 and 2, say which files changed and how to hear it: start the app, open it and press a button. Then give the list from step 3.
 
 ## In production
 

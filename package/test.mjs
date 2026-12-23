@@ -1,7 +1,8 @@
 // `pnpm test:package`: what `npx tonette` does to code it hasn't seen, and the
-// codes it reads. Needs `pnpm build:package` first, as it runs that command.
+// designs it gets. Needs `pnpm build:package` first, as it runs that command.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -14,6 +15,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { Worker } from "node:worker_threads";
 import { build } from "esbuild";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -34,8 +36,21 @@ const load = async (contents) => {
     `data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`
   );
 };
-const { toCode, fromCode, originals, sets, controls, toValue, applyMix, flat } =
-  await load(`
+const {
+  toCode,
+  fromCode,
+  shortCode,
+  isShortCode,
+  agentSteps,
+  originals,
+  sets,
+  controls,
+  toValue,
+  applyMix,
+  flat,
+} = await load(`
+    export { shortCode, isShortCode } from "@/lib/short-code";
+    export { agentSteps } from "@/lib/prompt";
     export { toCode, fromCode } from "@/lib/code";
     export { controls, toValue } from "@/lib/controls";
     export { originals } from "@/lib/sounds";
@@ -89,8 +104,72 @@ ${body}
   );
 }
 `;
-const bell = toCode(sets[5]);
-const glass = toCode(sets[2]);
+
+// A site to get designs from. It's in a thread of its own, as this one waits
+// for the command.
+const saved = {
+  bell: toCode(sets[5]),
+  glass: toCode(sets[2]),
+  broken: `${toCode(sets[2])}A`,
+  // Every setting of every sound somewhere else on its slider.
+  heavy: toCode(
+    Object.fromEntries(
+      Object.entries(originals).map(([id, sound], i) => [
+        id,
+        Object.fromEntries(
+          Object.entries(sound).map(([key, value], j) => {
+            const control = controls.get(key);
+            if (control.kind === "choice") {
+              const others = control.options.filter((o) => o.value !== value);
+              return [key, others[(i + j) % others.length].value];
+            }
+            const next = toValue(control, ((i * 7 + j * 3) % 41) / 41);
+            return [key, next === value ? toValue(control, 1) : next];
+          }),
+        ),
+      ]),
+    ),
+  ),
+};
+const ENDLESS = "0000000e";
+const MOVED = "0000000m";
+const DOWN = "0000000d";
+const SWAPPED = "0000000s";
+const site = new Worker(
+  `const { workerData: { designs, bell }, parentPort } = require("node:worker_threads");
+  require("node:http").createServer(({ url }, response) => {
+    const code = url.slice("/s/".length, -"/design".length);
+    if (code === "${ENDLESS}") {
+      const timer = setInterval(() => response.write("1".repeat(9999)), 1);
+      return void response.on("close", () => clearInterval(timer));
+    }
+    if (code === "${MOVED}")
+      return response.writeHead(307, { Location: "/s/" + bell + "/design" }).end();
+    const design = designs[code];
+    response.writeHead(code === "${DOWN}" ? 502 : design ? 200 : 404).end(design);
+  }).listen(0, "127.0.0.1", function () {
+    parentPort.postMessage(this.address().port);
+  });`,
+  {
+    eval: true,
+    workerData: {
+      bell: shortCode(saved.bell),
+      designs: {
+        ...Object.fromEntries(
+          Object.values(saved).map((design) => [shortCode(design), design]),
+        ),
+        [SWAPPED]: saved.bell,
+      },
+    },
+  },
+);
+after(() => site.terminate());
+const port = await new Promise((resolve) => site.once("message", resolve));
+const linkTo = (code) => `127.0.0.1:${port}/s/${code}`;
+const [bell, glass, broken, heavy] = Object.values(saved).map((design) =>
+  linkTo(shortCode(design)),
+);
+const OFFLINE = `127.0.0.1:1/s/${shortCode(saved.bell)}`;
 
 test("a code gives back exactly the sounds it was made from", () => {
   let seed = 11;
@@ -135,15 +214,83 @@ test("codes that are out there keep their sounds", () => {
 });
 
 test("a code that isn't whole, or isn't one, changes nothing", () => {
-  for (const code of [glass.slice(0, -1), `${bell}A`, "nope", "1;ls", "2abc"]) {
+  for (const code of [
+    bell.slice(0, -1),
+    `${bell}a`,
+    "nope",
+    "1;ls",
+    saved.bell,
+    `https://example.com/s/${shortCode(saved.bell)}`,
+    `127.0.0.1:${port}@example.com/s/${shortCode(saved.bell)}`,
+    linkTo("zzzzzzzz"),
+    linkTo(SWAPPED),
+    linkTo(ENDLESS),
+    linkTo(MOVED),
+    linkTo(DOWN),
+    broken,
+    OFFLINE,
+  ]) {
     const app = project(
       { "app/layout.js": layout("<body>{children}</body>") },
       NEXT,
     );
     const { status, said } = app.run("add", code, "--yes");
     assert.equal(status, 1, said);
+    assert.doesNotMatch(said, /\n\s+at |undefined|fetch failed/);
     assert.ok(!app.has("app/sounds.js"));
+    assert.doesNotMatch(app.read("app/layout.js"), /Sounds/);
   }
+});
+
+test("it says what's wrong with a code", () => {
+  const says = (code) => project({}, NEXT).run("add", code).said;
+  assert.match(says("k7f2x9"), /isn't a code from Tonette/);
+  assert.match(says(linkTo("zzzzzzzz")), /no design with the code zzzzzzzz/);
+  assert.match(says(linkTo(DOWN)), /right now \(502\)/);
+  assert.match(says(linkTo(SWAPPED)), /isn't the design with that code/);
+  assert.match(says(OFFLINE), /can't be reached.*Nothing was changed/);
+  assert.match(says("example.com/s/k7f2x9ab"), /only at https:\/\/tonette/);
+});
+
+test("a short code comes from the design, the same everywhere", () => {
+  const letters = "0123456789abcdefghjkmnpqrstvwxyz";
+  const texts = Array.from({ length: 200 }, (_, i) => "é1".repeat(i));
+  for (const text of [...Object.values(saved), ...texts]) {
+    const digest = createHash("sha256").update(text).digest();
+    const bits = [...digest.subarray(0, 5)]
+      .map((byte) => byte.toString(2).padStart(8, "0"))
+      .join("");
+    const expected = bits
+      .match(/.{5}/g)
+      .map((five) => letters[parseInt(five, 2)])
+      .join("");
+    assert.equal(shortCode(text), expected);
+    assert.ok(isShortCode(expected));
+  }
+});
+
+test("a design with every sound changed arrives just as it was", async () => {
+  const app = project(
+    { ...TS, "app/layout.tsx": layout("<body>{children}</body>") },
+    NEXT,
+  );
+  assert.equal(app.run("add", heavy, "--yes").status, 0);
+  const { sounds } = await load(app.read("app/sounds.ts"));
+  const { defaults } = await load(`export { defaults } from "@/lib/engine";`);
+  const full = Object.fromEntries(
+    Object.keys(originals).map((id) => [id, { ...defaults, ...sounds[id] }]),
+  );
+  assert.deepEqual(full, fromCode(saved.heavy));
+  assert.ok(saved.heavy.length < 20_000);
+});
+
+test("the README has the same steps for agents as a design's link", () => {
+  const [, steps] = agentSteps().split("\n\n## 1.");
+  const readme = readFileSync(join(root, "package/README.md"), "utf8");
+  assert.ok(
+    readme.includes(`### 1.${steps.trim().replace(/\n## /g, "\n### ")}`),
+  );
+  assert.match(agentSteps("k7f2x9ab"), /@latest add k7f2x9ab --yes/);
 });
 
 test("the App Router's layout, on one line and on several", () => {

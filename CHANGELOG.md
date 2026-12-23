@@ -6,12 +6,13 @@ What's new in the `tonette` package on npm. Before 1.0, a new middle number can 
 
 ## 0.2.0 - 2026-12-23
 
-Your sounds now go from the site to your project with one command.
+Your sounds now go from the site to your project with one sentence to your coding agent, or one command.
 
 ### Added
 
-- `npx tonette add <code>` installs the package, saves the sounds you designed and adds `<Sounds />` to your layout. It shows you the change and asks first.
-- The code in that command holds your whole set exactly, and always gives the same sounds.
+- `npx tonette add` installs the package and adds `<Sounds />` to your layout. It shows you the change and asks first.
+- `npx tonette add k7f2x9ab` also saves the sounds you designed. The site gives you the code, which always stands for the same sounds.
+- The README has steps for coding agents: how to set it up, what to check and where to suggest other sounds.
 - Run it again with a new code to update your sounds. Ones you added yourself stay.
 - `npx tonette remove` takes it all out again.
 

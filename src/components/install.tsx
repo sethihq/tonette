@@ -1,265 +1,104 @@
 "use client";
 
-import { IconArrowInbox } from "@/components/icons";
-import { useDeferredValue, type ReactNode } from "react";
-import { buttonClass } from "@/components/button";
+import { useDeferredValue, useState } from "react";
 import { CopyButton } from "@/components/copy-button";
+import { OutsideLink } from "@/components/outside-link";
 import { Segmented } from "@/components/segmented";
-import { download, downloadWav } from "@/lib/download";
-import { consoleCode, fileCode } from "@/lib/export";
-import { addCommand, installCommand, managers } from "@/lib/install";
-import { installPrompt, soundsFile } from "@/lib/prompt";
-import { packageName } from "@/lib/site";
-import { soundIds, soundNames, type SoundId } from "@/lib/sounds";
-import { setManager, useStudio } from "@/lib/store";
+import { designOf, installText, readyText, type Method } from "@/lib/install";
+import { guideUrl } from "@/lib/site";
+import { setMethod, useStudio } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
-const MANAGERS = managers.map((value) => ({ value, label: value }));
+const METHODS: { value: Method; label: string }[] = [
+  { value: "agent", label: "Agent" },
+  { value: "manual", label: "Manual" },
+];
 
-const layout = `import { Sounds } from "${packageName}";
-import { sounds } from "./sounds";
+const ABOUT: Record<Method, string> = {
+  agent:
+    "Your agent adds a toolbar on localhost, then suggests where success, error and the like fit. You choose which.",
+  manual: "On localhost, a toolbar comes with it.",
+};
 
-// Once, in your layout, after the rest of the page.
-<Sounds sounds={sounds} />`;
-
-const usage = (id: SoundId) => `import { play } from "${packageName}";
-
-play((await save()) ? "success" : "failure");
-
-// An element can move with a sound.
-play("${id}", { on: button });`;
-
-const text = (code: string) => new Blob([code], { type: "text/plain" });
-
-function Code({
-  label,
-  wrap,
-  children,
-}: {
-  label: string;
-  /** For words, or a code, which read badly on one long line. */
-  wrap?: "words" | "anywhere";
-  children: string;
-}) {
-  return (
-    <pre
-      tabIndex={0}
-      aria-label={label}
-      className={cn(
-        "max-h-40 quiet-scrollbar overflow-auto rounded-3xl px-5 py-4 font-mono text-xs/[1.7] text-foreground focus-visible:halo-inside",
-        wrap && "whitespace-pre-wrap",
-        wrap === "anywhere" && "break-all",
-      )}
-    >
-      <code>{children}</code>
-    </pre>
-  );
-}
-
-function Row({
-  title,
-  about,
-  children,
-}: {
-  title: string;
-  about: string;
-  children: ReactNode;
-}) {
-  return (
-    <li className="flex items-center justify-between gap-6 border-t py-4 max-sm:flex-col max-sm:items-start max-sm:gap-3">
-      <div>
-        <h3 className="text-sm/[1.5]">{title}</h3>
-        <p className="text-body text-pretty">{about}</p>
-      </div>
-      <div className="flex shrink-0 gap-2">{children}</div>
-    </li>
-  );
-}
-
-/** The edited sounds for someone's project: a command, a prompt, or by hand. */
-export function Install() {
-  const { sounds, active, manager } = useStudio();
+/**
+ * The sounds as they are here, in someone's project: one line for their coding
+ * agent, or for them to run.
+ */
+export function Install({ canSave }: { canSave: boolean }) {
+  const { sounds, method } = useStudio();
   // Not while a slider moves: it can wait until that's drawn.
-  const add = addCommand(manager, useDeferredValue(sounds));
+  const made = designOf(useDeferredValue(sounds));
+  const design = canSave ? made : null;
+  const name = method === "agent" ? "link" : "code";
+  // The design that couldn't be saved, until it's another one.
+  const [failed, setFailed] = useState<string>();
+
+  const ready = () => {
+    const design = canSave ? designOf(sounds) : null;
+    const text = readyText(method, design);
+    setFailed(undefined);
+    if (typeof text !== "string") text.catch(() => setFailed(design?.code));
+    return text;
+  };
 
   return (
     <section
       id="install"
       aria-labelledby="install-title"
-      className="flex flex-col gap-10"
+      className="flex flex-col gap-4"
     >
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 id="install-title" className="text-title">
-            Install
-          </h2>
-          <p className="text-body text-pretty">
-            Run this in your React app. It adds all {soundIds.length} sounds
-            exactly as you designed them, and the panel to keep changing them
-            there. That one shows on localhost only. It asks before it changes
-            anything. Changed something here? Copy it again to update.
-          </p>
-        </div>
-
-        <div className="overflow-hidden rounded-3xl bg-card">
-          <div className="flex items-center justify-between border-b p-3">
-            <Segmented
-              label="Package manager"
-              options={MANAGERS}
-              value={manager}
-              onChange={setManager}
-              bare
-              className="w-60"
-            />
-            <CopyButton
-              variant="primary"
-              label="Copy"
-              text={() => addCommand(manager, sounds)}
-            />
-          </div>
-          <Code label="The command" wrap="anywhere">
-            {add}
-          </Code>
-        </div>
-        {manager === "yarn" && (
-          <p className="text-body text-pretty">
-            Yarn 1 can’t run this. Use the one for npm: it still installs with
-            Yarn.
-          </p>
-        )}
-      </div>
-
-      <div className="flex items-center justify-between gap-6 max-sm:flex-col max-sm:items-start max-sm:gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-title">With a coding agent</h2>
-          <p className="text-body text-pretty">
-            This prompt has it run the same command, then suggest where other
-            sounds could play. You choose which.
-          </p>
-        </div>
-        <CopyButton
-          label="Copy prompt"
-          text={() => installPrompt(sounds)}
-          className="shrink-0"
-        />
-      </div>
-
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-title">By hand</h2>
-          <p className="text-body text-pretty">
-            Install the package, save your sounds next to your layout, and add
-            one line to it.
-          </p>
-        </div>
-
-        <div className="overflow-hidden rounded-3xl bg-card">
-          <div className="flex items-center justify-between border-b p-3 pl-5">
-            <span className="text-sm/[1.5]">Terminal</span>
-            <CopyButton label="Copy" text={() => installCommand(manager)} />
-          </div>
-          <Code label="Install command">{installCommand(manager)}</Code>
-        </div>
-
-        <div className="overflow-hidden rounded-3xl bg-card">
-          <div className="flex items-center justify-between border-b p-3 pl-5">
-            <span className="text-sm/[1.5]">sounds.ts</span>
-            <div className="flex gap-2">
-              <CopyButton label="Copy" text={() => soundsFile(sounds)} />
-              <button
-                type="button"
-                aria-label="Download sounds.ts"
-                onClick={() => download("sounds.ts", text(soundsFile(sounds)))}
-                className={buttonClass("quiet")}
-              >
-                <IconArrowInbox size={14} />
-                .ts
-              </button>
-            </div>
-          </div>
-          <Code label="Your sounds">{soundsFile(sounds)}</Code>
-        </div>
-
-        <div className="overflow-hidden rounded-3xl bg-card">
-          <Code label="How to add the sounds to your layout">{layout}</Code>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-title">Play one yourself</h2>
-          <p className="text-body text-pretty">
-            Buttons, switches, menus and the like sound by themselves. For what
-            can’t be seen from outside, like whether a save worked, play a sound
-            by its name.
-          </p>
-        </div>
-
-        <div className="overflow-hidden rounded-3xl bg-card">
-          <Code label="How to play a sound">{usage(active)}</Code>
-        </div>
-
+      <div className="flex flex-col gap-1">
+        <h2 id="install-title" className="text-title">
+          Install
+        </h2>
         <p className="text-body text-pretty">
-          The names are{" "}
-          {soundIds.map((id, i) => (
-            <span key={id}>
-              <code className="font-mono text-xs text-foreground">{id}</code>
-              {i < soundIds.length - 2
-                ? ", "
-                : i === soundIds.length - 2
-                  ? " and "
-                  : "."}
-            </span>
-          ))}{" "}
-          Add{" "}
-          <code className="font-mono text-xs whitespace-nowrap text-foreground">
-            {"{ transpose: -5 }"}
-          </code>{" "}
-          after a name to play it lower.
+          {method === "agent"
+            ? "Paste this to your coding agent, and your React app has these sounds."
+            : "Run this in your React app’s folder, and it has these sounds."}
         </p>
       </div>
 
-      <div className="flex flex-col gap-4">
-        <h2 className="text-title">Other ways to take it</h2>
-        <ul className="border-b">
-          <Row
-            title="One file"
-            about="Every sound and what plays it in TypeScript, nothing to install."
-          >
-            <CopyButton label="Copy" text={() => fileCode(sounds)} />
-            <button
-              type="button"
-              aria-label={`Download ${packageName}.ts`}
-              onClick={() =>
-                download(`${packageName}.ts`, text(fileCode(sounds)))
-              }
-              className={buttonClass("quiet")}
-            >
-              <IconArrowInbox size={14} />
-              .ts
-            </button>
-          </Row>
-          <Row
-            title="Audio"
-            about={`${soundNames[active]} as a sound file, for apps and video.`}
-          >
-            <button
-              type="button"
-              onClick={() => downloadWav(active, sounds[active])}
-              className={buttonClass("quiet")}
-            >
-              <IconArrowInbox size={14} />
-              .wav
-            </button>
-          </Row>
-          <Row
-            title="Try it on a live site"
-            about="Paste into any site’s console: buttons, switches, menus and typing each play their own sound until you reload."
-          >
-            <CopyButton label="Copy" text={() => consoleCode(sounds)} />
-          </Row>
-        </ul>
+      <div className="overflow-hidden rounded-3xl bg-card">
+        <div className="flex items-center justify-between border-b p-3">
+          <Segmented
+            label="Who sets it up"
+            options={METHODS}
+            value={method}
+            onChange={setMethod}
+            bare
+            className="w-40"
+          />
+          <CopyButton variant="primary" label="Copy" text={ready} />
+        </div>
+        <p
+          // Copied by hand, the link has to lead somewhere too.
+          onCopy={() => void Promise.resolve(ready()).catch(() => {})}
+          className={cn(
+            "min-h-18 px-5 py-4 text-pretty wrap-anywhere text-foreground max-sm:min-h-24",
+            method === "agent" ? "text-sm/[1.5]" : "font-mono text-xs/[1.7]",
+          )}
+        >
+          {installText(method, design)}
+        </p>
       </div>
+
+      <p className="text-body text-pretty">
+        {made && !canSave ? (
+          <span className="text-foreground">
+            Your changes can’t be saved yet, so this has the original
+            sounds.{" "}
+          </span>
+        ) : failed && failed === design?.code ? (
+          <span role="status" className="text-foreground">
+            Your design couldn’t be saved, so its {name} leads nowhere yet.
+            Press Copy to try again.{" "}
+          </span>
+        ) : (
+          design && `Copying saves your design under that ${name}. `
+        )}
+        {ABOUT[method]} <OutsideLink href={guideUrl}>The guide</OutsideLink> has
+        the rest.
+      </p>
     </section>
   );
 }

@@ -11,6 +11,7 @@
 - [Change the engine or the originals](#change-the-engine-or-the-originals)
 - [Try it in an app](#try-it-in-an-app)
 - [Publish the package](#publish-the-package)
+- [Storage](#storage)
 - [Design rules](#design-rules)
 - [Before going public](#before-going-public)
 
@@ -23,7 +24,7 @@ pnpm install
 pnpm dev
 ```
 
-The site is at [localhost:3000](http://localhost:3000). Once it's installed, it needs no environment variables and no other services.
+The site is at [localhost:3000](http://localhost:3000). Once it's installed, it needs no environment variables and no other services. Designs you copy are kept in memory, until the server restarts.
 
 ## Scripts
 
@@ -95,7 +96,7 @@ cd dist && npm pack
 npm install /path/to/tonette/dist/tonette-0.2.0.tgz
 ```
 
-To try the command, run `node /path/to/tonette/dist/cli.js add <code>` there. It installs the package from npm unless the app has this version.
+To try the command, copy it from the site as it runs on your computer. It then has a link in it, like `localhost:3000/s/k7f2x9ab`. In the app, run `node /path/to/tonette/dist/cli.js add` with that link. It installs the package from npm unless the app has this version.
 
 Run the last one in the app. After another build, package managers may keep the old copy, as the version is the same. Remove `tonette` from the app and install it again.
 
@@ -109,6 +110,16 @@ Run the last one in the app. After another build, package managers may keep the 
 You need to be signed in with `npm login`. A version that's published can't be changed, only followed by a new one. The picture in its README comes from this repository on GitHub, so it only shows once that's public.
 
 The site's command runs the latest version on npm. So publish first, and put what needs the new version on the site after.
+
+## Storage
+
+Designs are kept in a Redis database that Vercel connects. On the project's page on Vercel:
+
+1. Open **Storage**, choose **Upstash** and then **Redis**. The free plan is plenty.
+2. Pick a region near your visitors, and connect it to this project.
+3. Deploy again. The page is made as it's built, so it only offers links from then on.
+
+That sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`, which is all that `src/lib/designs.ts` uses. To keep them anywhere else, change that file. Don't remove designs: their links are in people's projects and messages.
 
 ## Design rules
 
@@ -128,9 +139,9 @@ The site is dark, quiet and flat.
 - [ ] **Support link.** Put the address in `supportUrl` in `src/lib/site.ts`. The footer shows it on every page. While it's empty, there's no link.
 - [ ] **Repository picture.** On GitHub, open Settings, then General, then Social preview, and upload `docs/images/social/github-preview.png`. The pictures for X are in the same folder.
 
-The site is on Vercel, at its project's main domain. To host it anywhere else, set `CENTRAL_LICENSE_KEY` and `SITE_URL`, such as `https://example.com`, where it's built. Search engines and shared links use that address.
+The site is on Vercel, at its project's main domain. To host it anywhere else, set `CENTRAL_LICENSE_KEY` and `SITE_URL`, such as `https://example.com`, where it's built. Search engines and shared links use that address. The links to designs and the command use `host` in `src/lib/site.ts`.
 
-`/design` fetches other sites for people, so it only answers this site's own page, ten times a minute for each address and 120 for everyone (`src/lib/rate-limit.ts`). Each server counts for itself. If someone still overdoes it, add a rule to the host's firewall.
+`/design` fetches other sites for people, so it only answers this site's own page, ten times a minute for each address and 120 for everyone (`src/lib/rate-limit.ts`). Saving a design has the same limits. Each server counts for itself. If someone still overdoes it, add a rule to the host's firewall.
 
 ---
 

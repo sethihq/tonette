@@ -3,6 +3,7 @@ import { Checker } from "@/components/checker";
 import { HowItWorks } from "@/components/how-it-works";
 import { Install } from "@/components/install";
 import { MatchSite } from "@/components/match-site";
+import { OpenDesign } from "@/components/open-design";
 import { PageSounds } from "@/components/page-sounds";
 import { Panel } from "@/components/panel";
 import { SectionNav } from "@/components/section-nav";
@@ -10,6 +11,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SoundMotion } from "@/components/sound-motion";
 import { StructuredData } from "@/components/structured-data";
 import { groups } from "@/lib/controls";
+import { canSave } from "@/lib/designs";
 import { mixControls } from "@/lib/set";
 import { site } from "@/lib/site";
 
@@ -38,12 +40,13 @@ export default function Home() {
               <p className="text-body text-pretty">
                 Design UI sound effects for your website or app. Press anything
                 below to hear it and change it, and the others move with it, so
-                they stay one set. Then one command puts the set in your
-                project, and brings this same panel to keep tuning it there, on
+                they stay one set. Then your coding agent, or one command, puts
+                the set in your app, with a toolbar to keep tuning it there, on
                 localhost only. There are no audio files: every sound is made by
                 code as it plays.
               </p>
             </div>
+            <OpenDesign />
             <MatchSite />
           </header>
 
@@ -55,7 +58,7 @@ export default function Home() {
 
           <HowItWorks />
 
-          <Install />
+          <Install canSave={canSave} />
 
           <section
             id="reference"
@@ -126,7 +129,7 @@ export default function Home() {
           <SiteFooter linksAbove />
         </div>
       </main>
-      <Panel />
+      <Panel canSave={canSave} />
       <PageSounds />
       <StructuredData />
     </>

@@ -11,8 +11,9 @@ import { PanelHead } from "@/components/panel-head";
 import { AllSounds, OneSound } from "@/components/panel-settings";
 import { TryNote } from "@/components/try-note";
 import { downloadWav } from "@/lib/download";
-import { addCommand } from "@/lib/install";
-import { soundNames } from "@/lib/sounds";
+import { designOf, readyText } from "@/lib/install";
+import { same } from "@/lib/saved";
+import { originals, soundNames } from "@/lib/sounds";
 import { onOpenEditor, useStudio } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import styles from "./panel.module.css";
@@ -33,8 +34,8 @@ const subscribeWide = (onChange: () => void) => {
  * way it shrinks into one button named after the sound,
  * and grows back out of it (panel.module.css).
  */
-export function Panel() {
-  const { sounds, all, active, manager } = useStudio();
+export function Panel({ canSave }: { canSave: boolean }) {
+  const { sounds, all, active, method } = useStudio();
   // Closed to begin with, so the page comes first. Wide screens and phones
   // each have their own state, as a sheet covers what a panel doesn't.
   const [panelOpen, setPanelOpen] = useState(false);
@@ -115,9 +116,15 @@ export function Panel() {
           >
             <CopyButton
               variant="primary"
-              label="Copy command"
+              label={
+                !canSave && !same(sounds, originals)
+                  ? "Copy without changes"
+                  : method === "agent"
+                    ? "Copy for your agent"
+                    : "Copy command"
+              }
               className="h-9 flex-1"
-              text={() => addCommand(manager, sounds)}
+              text={() => readyText(method, canSave ? designOf(sounds) : null)}
             />
             <button
               type="button"

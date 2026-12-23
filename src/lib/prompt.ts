@@ -1,5 +1,4 @@
 import type { Sound } from "./engine";
-import { addCommand } from "./install";
 import { packageName } from "./site";
 import type { SoundId } from "./sounds";
 import { soundsCode } from "./sounds-code";
@@ -46,32 +45,33 @@ const MOMENTS = [
   ["achievement", "a rare moment worth celebrating"],
 ] as const satisfies readonly (readonly [SoundId, string])[];
 
-/** Puts a whole set in someone's project, or updates the one that's there. */
-export function installPrompt(sounds: Record<SoundId, Sound>) {
-  return `# Add my interface sounds to this project
+/**
+ * How a coding agent sets it up. The link to a design gives this, with which
+ * one it is, and the package's README has it without (package/test.mjs checks
+ * that they're the same).
+ */
+export const agentSteps = (
+  reference?: string,
+) => `# Set up Tonette in this project
 
-I designed a set of interface sounds. Add them to this project with the npm package \`${packageName}\`. Every sound is made by code as it plays, so there are no audio files.
-
-The package has a React component, \`<Sounds />\`, that goes in the root layout once. Buttons, switches, checkboxes, tabs, menus, dialogs, accordions and sliders then sound by themselves, with no handlers. In development it also shows a small panel for changing the sounds in the app. Production builds leave that out.
-
-The project may have it from an earlier time. Then this updates it.
+Tonette gives a React app its interface sounds, with the npm package \`${packageName}\`. Every sound is made by code as it plays, so there are no audio files. One component, \`<Sounds />\`, goes in the root layout once. Buttons, switches, checkboxes, tabs, menus, dialogs, accordions and sliders then sound by themselves, with no handlers. In development it also shows a small toolbar for changing the sounds in the app. Production builds leave that out.
 
 ## 1. Run this
 
-Run it in the folder of the app that renders the page. The code at the end holds my whole design, so copy it exactly.
+Run it in the folder of the app that renders the page:
 
 \`\`\`bash
-${addCommand("npm", sounds)} --yes
+npx ${packageName}@latest add ${reference ? `${reference} ` : ""}--yes
 \`\`\`
 
-It installs \`${packageName}\` with the package manager the project uses, saves my sounds in a file and adds \`<Sounds />\` to the root layout. If it says that something is left to add by hand, add exactly that. If it can't run here, don't write the sounds yourself: tell me what it said.
+It installs \`${packageName}\` with the package manager the project uses${reference ? `, saves the sounds of design \`${reference}\` in a file` : ""} and adds \`<Sounds />\` to the root layout. A project that has it already is only updated. If it says that something is left to add by hand, add exactly that. If it fails, say what it said, and don't write any sounds yourself.
 
-Don't change the values in the sounds file.
+${reference ? "The sounds file is someone's design, so don't change, round or reformat the values in it." : "There's no sounds file, as the package plays its own sounds. If you were given a link to a design, like `tonette.maybepratik.com/s/k7f2x9ab`, put its last part after `add`: `npx tonette@latest add k7f2x9ab --yes`."}
 
 ## 2. Check it
 
 1. Run the project's type check, and its linter if it has one.
-2. Start the app in development if you can, and see that it loads without errors. If you can look at the page, the panel is at the bottom right.
+2. Start the app in development if you can, and see that it loads without errors. If you can look at the page, the toolbar is at the bottom right.
 
 ## 3. Suggest where other sounds fit, and wait
 
@@ -91,13 +91,12 @@ ${MOMENTS.map(([id, use]) => `- \`${id}\`: ${use}`).join("\n")}
 
 Look through the code for a few moments that matter to the person using the app, like something saved, sent, failed or deleted. Leave out what happens all the time, like typing, and what has a \`play\` or \`data-sound\` already. An app where everything makes a sound gets tiring, so suggest six at most, and none if nothing fits.
 
-**Don't add these yet.** List them for me, each with its file and line, what happens there and the sound you'd use. Ask which ones I want, then stop and wait for my answer. Connect only the ones I choose.
+**Don't add these yet.** List them, each with its file and line, what happens there and the sound you'd use. Ask which ones to add, then stop and wait for the answer. Add only the ones that are chosen.
 
 ## Limits
 
 ${LIMITS.map((line) => `- ${line}`).join("\n")}
 - Don't add any other packages, or wrappers and handlers of your own for what \`<Sounds />\` already does.
 
-When you're done with steps 1 to 4, tell me which files you changed and how to hear it: start the app, open it and press a button. Then give me the list from step 5.
+After steps 1 and 2, say which files changed and how to hear it: start the app, open it and press a button. Then give the list from step 3.
 `;
-}

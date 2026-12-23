@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { managers, type Manager } from "./install";
+import { methods, type Method } from "./install";
 import { play as playSound, type PlayOptions, type Sound } from "./engine";
 import type { Sounds } from "./match";
 import { controls } from "./controls";
@@ -60,8 +60,8 @@ interface State extends Work {
   active: SoundId;
   /** Or the part of an app it's on. In `parts` once something is changed. */
   picked?: { key: string; part: Part };
-  /** The package manager the install command is written for. */
-  manager: Manager;
+  /** Who sets it up in someone's project. */
+  method: Method;
 }
 
 // The name it had at first, so what people saved then still loads.
@@ -80,7 +80,7 @@ let initial: State = {
   sounds: originals,
   all: true,
   active: "tap",
-  manager: "npm",
+  method: "agent",
   past: [],
   future: [],
 };
@@ -141,9 +141,7 @@ function load(): State {
       all: saved.all ?? saved.matched !== false,
       active: soundIds.includes(saved.active) ? saved.active : initial.active,
       ...loadHistory(),
-      manager: managers.includes(saved.manager)
-        ? saved.manager
-        : initial.manager,
+      method: methods.includes(saved.method) ? saved.method : initial.method,
     };
   } catch {
     // Storage is blocked or holds something unreadable: start fresh.
@@ -162,10 +160,10 @@ function set(next: Partial<State>) {
   clearTimeout(saving);
   saving = setTimeout(() => {
     try {
-      const { all, active, manager } = get();
+      const { all, active, method } = get();
       localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ ...pack(get()), all, active, manager }),
+        JSON.stringify({ ...pack(get()), all, active, method }),
       );
     } catch {}
     const { past, future } = get();
@@ -634,9 +632,29 @@ export function playInstead(from: SoundId | null) {
   preview();
 }
 
-export function setManager(manager: Manager) {
-  set({ manager });
+export function setMethod(method: Method) {
+  set({ method });
 }
+
+const OPENING = "opening a design";
+
+/** Starts from a design someone followed a link to. */
+export function openDesign(sounds: Sounds) {
+  change(
+    {
+      base: sounds,
+      mix: flat,
+      links: asItCame,
+      edits: {},
+      detached: {},
+      match: undefined,
+    },
+    { label: OPENING, about: "all" },
+  );
+}
+
+/** Whether undo would take that back. */
+export const opened = ({ past }: State) => past.at(-1)?.label === OPENING;
 
 /**
  * Starts from an app's own sounds instead of the originals. What's saved in
