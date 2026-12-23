@@ -14,7 +14,7 @@
 There are no audio files. Every sound is made by code as it plays, so the 44 sounds and what plays them come to about 6 KB zipped.
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="Opening the panel, picking the Bubble preset, raising the pitch of every sound, pressing a button to edit its sound, then copying the command." width="960">
+  <img src="docs/images/demo.gif" alt="Opening the panel, picking the Bubble preset, raising the pitch of every sound, playing one, then copying the command." width="960">
 </p>
 
 ## What you can do
