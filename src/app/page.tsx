@@ -47,13 +47,13 @@ export default function Home() {
             <MatchSite />
           </header>
 
-          <HowItWorks />
-
           <Examples />
 
           <SoundMotion />
 
           <Checker />
+
+          <HowItWorks />
 
           <Install />
 

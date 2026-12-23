@@ -13,7 +13,6 @@ interface Item {
 
 const sections: (Item & { items: readonly Item[] })[] = [
   { id: "introduction", title: "Introduction", items: [] },
-  { id: "how", title: "How it works", items: [] },
   ...exampleGroups.map(({ id, title, examples }) => ({
     id,
     title,
@@ -21,6 +20,7 @@ const sections: (Item & { items: readonly Item[] })[] = [
   })),
   { id: "motion", title: "Sound and motion", items: [] },
   { id: "check", title: "Sound checker", items: [] },
+  { id: "how", title: "How it works", items: [] },
   { id: "install", title: "Install", items: [] },
   { id: "reference", title: "Reference", items: [] },
 ];

@@ -1,220 +1,225 @@
-import type { ReactNode } from "react";
-import { packageName } from "@/lib/site";
+"use client";
 
-// Drawn on 152 by 104, flat, in the site's own colours. They show the same
-// thing three times, the panel, so that it's clear it comes along.
+import { useDeferredValue, useRef, type ReactNode } from "react";
+import { buttonClass } from "@/components/button";
+import { IconCheckmark1Small, IconPlay } from "@/components/icons";
+import { SliderRow } from "@/components/slider-row";
+import { Waveform } from "@/components/waveform";
+import { controls, type SliderControl } from "@/lib/controls";
+import type { Sound } from "@/lib/engine";
+import { addCommand } from "@/lib/install";
+import { animate } from "@/lib/motion";
+import { packageName, packageVersion } from "@/lib/site";
+import { current, edit, preview, resetSetting, useStudio } from "@/lib/store";
+import { cn } from "@/lib/utils";
 
-const WAVE = [5, 9, 16, 22, 18, 13, 15, 10, 7, 8, 5, 4, 3, 2];
+// The settings heard most, for a sound with a tone and for one without.
+const KEYS: (keyof Sound)[] = [
+  "pitch",
+  "decay",
+  "volume",
+  "clickTone",
+  "clickLength",
+];
+const sliders = KEYS.map((key) => controls.get(key)!).filter(
+  (control): control is SliderControl => control.kind !== "choice",
+);
 
-/** The panel in small: a waveform and what's under it, from its corner. */
-function SmallPanel({ x, y }: { x: number; y: number }) {
+/** Plays the panel's sound, and moves what was pressed with it. */
+function usePlay<T extends HTMLElement>() {
+  const pressed = useRef<T>(null);
+  const { sound, silent } = current(useStudio());
+  const play = () => {
+    preview();
+    if (pressed.current && !silent) animate(pressed.current, sound);
+  };
+  return { pressed, play };
+}
+
+/**
+ * The panel in short, on the sound the real one has. It's the same on the page
+ * and in the app, as that's the point. The app's is only there to look at.
+ */
+function ShortPanel({
+  settings,
+  className,
+  ...rest
+}: {
+  settings: number;
+  className?: string;
+  inert?: boolean;
+}) {
+  const { name, sound, set } = current(useStudio());
+  const { pressed, play } = usePlay<HTMLSpanElement>();
   return (
-    <g transform={`translate(${x} ${y})`}>
-      <rect
-        width="58"
-        height="66"
-        rx="8"
-        className="fill-toast stroke-toast-edge"
-      />
-      {WAVE.map((height, i) => (
-        <rect
-          key={i}
-          x={8.5 + i * 3}
-          y={18 - height / 2}
-          width="1.5"
-          height={height}
-          rx="0.75"
-          className="fill-knob"
-        />
-      ))}
-      {[30, 19, 37].map((fill, i) => (
-        <g key={fill} transform={`translate(7 ${34 + i * 9})`}>
-          <rect width="44" height="6" rx="3" className="fill-control" />
-          <rect width={fill} height="6" rx="3" className="fill-fill" />
-          <rect
-            x={fill - 3.5}
-            y="1.5"
-            width="1.5"
-            height="3"
-            rx="0.75"
-            className="fill-knob"
+    <div
+      {...rest}
+      className={cn(
+        "flex flex-col gap-1.5 rounded-3xl border border-toast-edge bg-toast p-3",
+        className,
+      )}
+    >
+      <p className="px-3 py-1 text-[13px]/5">{name}</p>
+      <button
+        type="button"
+        aria-label={`Play ${name}`}
+        onClick={play}
+        className="flex h-13 items-center rounded-full bg-control pr-4 pl-2 text-muted-foreground inner-ring transition-colors duration-150 ease-out hover:bg-control-hover"
+      >
+        <span
+          ref={pressed}
+          className="mr-3 flex size-9 shrink-0 items-center justify-center rounded-full bg-fill text-foreground inner-ring"
+        >
+          <IconPlay size={16} />
+        </span>
+        <Waveform sound={sound} />
+      </button>
+      {sliders
+        .filter(({ when }) => !when || when(sound))
+        .slice(0, settings)
+        .map((control) => (
+          <SliderRow
+            key={control.key}
+            control={control}
+            value={sound[control.key]}
+            original={set[control.key]}
+            onChange={(value) => edit(control.key, value)}
+            onReset={() => resetSetting(control.key)}
           />
-        </g>
-      ))}
-    </g>
+        ))}
+    </div>
   );
 }
 
-function Picture({ children }: { children: ReactNode }) {
+/** What the command prints in a new Next.js app. */
+function Terminal() {
+  const { sounds, manager } = useStudio();
+  // Not while a slider moves: it can wait until that's drawn.
+  const command = addCommand(manager, useDeferredValue(sounds));
+  const lines = [
+    ["Install", `${packageName} ${packageVersion}`],
+    ["Create", "app/sounds.ts"],
+    ["Change", "app/layout.tsx"],
+  ];
   return (
-    <svg viewBox="0 0 152 104" fill="none" aria-hidden className="block w-full">
-      {children}
-    </svg>
+    <div className="flex flex-col gap-5 rounded-3xl bg-card px-6 py-7 font-mono text-xs/[1.5] text-muted-foreground">
+      <p className="flex gap-2">
+        <span aria-hidden>$</span>
+        <span className="truncate text-foreground">{command}</span>
+      </p>
+      <dl className="flex flex-col gap-1.5">
+        {lines.map(([verb, what]) => (
+          <div key={verb} className="flex gap-4">
+            <dt className="w-14">{verb}</dt>
+            <dd className="text-foreground">{what}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="flex items-center gap-1.5 text-foreground">
+        <IconCheckmark1Small size={14} className="-ml-1" />
+        Your sounds are in.
+      </p>
+    </div>
   );
 }
 
-const steps = [
+/** Someone's app while they work on it, with the panel over its corner. */
+function App() {
+  const { pressed, play } = usePlay<HTMLButtonElement>();
+  return (
+    <div className="overflow-hidden rounded-3xl bg-card px-4 pt-4 sm:px-6 sm:pt-6">
+      <div className="rounded-t-2xl border border-b-0 border-toast-edge bg-background">
+        <div className="relative flex h-10 items-center border-b px-4">
+          <span aria-hidden className="flex gap-1.5">
+            {[0, 1, 2].map((dot) => (
+              <span key={dot} className="size-2 rounded-full bg-fill" />
+            ))}
+          </span>
+          <span className="absolute inset-x-0 text-center font-mono text-[11px] text-muted-foreground">
+            localhost:3000
+          </span>
+        </div>
+        <div className="flex justify-between gap-6 p-3 max-sm:flex-col">
+          <div className="flex flex-1 flex-col items-start p-3 sm:pt-5">
+            <span aria-hidden className="h-2 w-20 rounded-full bg-label" />
+            <span
+              aria-hidden
+              className="mt-4 h-1.5 w-32 rounded-full bg-fill"
+            />
+            <span
+              aria-hidden
+              className="mt-2 h-1.5 w-24 rounded-full bg-fill"
+            />
+            <button
+              ref={pressed}
+              type="button"
+              onClick={play}
+              className={buttonClass("primary", "mt-6")}
+            >
+              Save changes
+            </button>
+          </div>
+          <ShortPanel inert settings={2} className="w-54 shrink-0 self-end" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const steps: { title: string; about: string; stage: ReactNode }[] = [
   {
     title: "Design it here",
-    about: "Press any sound on this page and change it in the panel.",
-    picture: (
-      <Picture>
-        <rect
-          x="16"
-          y="45"
-          width="42"
-          height="15"
-          rx="7.5"
-          className="fill-primary"
-        />
-        <rect
-          x="28"
-          y="51.5"
-          width="18"
-          height="2"
-          rx="1"
-          className="fill-primary-foreground"
-        />
-        <path
-          d="M58 52.5h20"
-          strokeDasharray="1.5 3"
-          strokeLinecap="round"
-          className="stroke-muted-foreground"
-        />
-        <SmallPanel x={78} y={19} />
-      </Picture>
+    about: "Press a sound on this page and change it until it’s yours.",
+    stage: (
+      <div className="flex justify-center rounded-3xl bg-card px-4 py-8">
+        <ShortPanel settings={3} className="w-full max-w-72" />
+      </div>
     ),
   },
   {
     title: "Run one command",
-    about: "It adds your sounds to your project, and the panel too.",
-    picture: (
-      <Picture>
-        <rect
-          x="16"
-          y="23"
-          width="120"
-          height="58"
-          rx="8"
-          className="fill-control stroke-border"
-        />
-        <text x="26" y="41" fontSize="8" className="fill-foreground font-mono">
-          npx {packageName} add
-        </text>
-        {[0, 1].map((i) => (
-          <g key={i} transform={`translate(26 ${52 + i * 12})`}>
-            <path
-              d="m0.5 2.8 2 2 4-4.3"
-              strokeWidth="1.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="stroke-foreground"
-            />
-            <rect
-              x="12"
-              y="1.5"
-              width={i ? 44 : 62}
-              height="2.5"
-              rx="1.25"
-              className="fill-label"
-            />
-          </g>
-        ))}
-      </Picture>
-    ),
+    about:
+      "The code at its end holds your sounds, exactly as they are now. It asks before it changes anything.",
+    stage: <Terminal />,
   },
   {
-    title: "Tune it in your app",
-    about: "The panel floats in your own app, on localhost only.",
-    picture: (
-      <Picture>
-        <path
-          d="M16.5 104V22.5a8 8 0 0 1 8-8h103a8 8 0 0 1 8 8V104"
-          className="stroke-toast-edge"
-        />
-        <path d="M16.5 28.5h119" className="stroke-toast-edge" />
-        {[24, 29.5, 35].map((x) => (
-          <circle key={x} cx={x} cy="21.5" r="1.5" className="fill-label" />
-        ))}
-        <text
-          x="76"
-          y="24"
-          fontSize="6.5"
-          textAnchor="middle"
-          className="fill-muted-foreground font-mono"
-        >
-          localhost
-        </text>
-        <rect
-          x="25"
-          y="38"
-          width="30"
-          height="3"
-          rx="1.5"
-          className="fill-knob"
-        />
-        <rect
-          x="25"
-          y="47"
-          width="34"
-          height="2.5"
-          rx="1.25"
-          className="fill-label"
-        />
-        <rect
-          x="25"
-          y="53"
-          width="27"
-          height="2.5"
-          rx="1.25"
-          className="fill-label"
-        />
-        <rect
-          x="25"
-          y="63"
-          width="28"
-          height="11"
-          rx="5.5"
-          className="fill-fill"
-        />
-        <SmallPanel x={72} y={34} />
-      </Picture>
-    ),
+    title: "Keep tuning in your app",
+    about:
+      "The same panel floats over your own app, on localhost only. The people who use your app never see it.",
+    stage: <App />,
   },
 ];
 
-/** What happens from here to someone's own app, in three steps. */
+/** What happens from here to someone's own app, on the sound they're editing. */
 export function HowItWorks() {
   return (
     <section
       id="how"
       aria-labelledby="how-title"
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-10"
     >
       <div className="flex flex-col gap-1">
         <h2 id="how-title" className="text-title">
           How it works
         </h2>
         <p className="text-body text-pretty">
-          You take the panel with you. It opens in your own app while you work
-          on it, and the people who use your app never see it.
+          You take the panel with you. Change the sound in the first step, and
+          the other two change with it.
         </p>
       </div>
-      <ol className="grid gap-x-3 gap-y-4 sm:grid-cols-3">
-        {steps.map(({ title, about, picture }) => (
-          <li
-            key={title}
-            className="flex gap-4 max-sm:items-center sm:flex-col sm:gap-3"
-          >
-            <div className="overflow-hidden rounded-3xl bg-card max-[359px]:w-28 max-sm:w-38 max-sm:shrink-0">
-              {picture}
+      <ol className="flex flex-col gap-10">
+        {steps.map(({ title, about, stage }, i) => (
+          <li key={title} className="flex flex-col gap-3">
+            <div>
+              <h3 className="text-sm/[1.5]">
+                <span aria-hidden className="mr-2 text-muted-foreground">
+                  {i + 1}
+                </span>
+                {title}
+              </h3>
+              <p className="text-body text-pretty">{about}</p>
             </div>
-            <div className="sm:px-1">
-              <h3 className="text-sm/[1.5]">{title}</h3>
-              <p className="text-[13px]/[1.5] text-pretty text-muted-foreground">
-                {about}
-              </p>
-            </div>
+            {stage}
           </li>
         ))}
       </ol>
