@@ -27,18 +27,19 @@ The site is at [localhost:3000](http://localhost:3000). Once it's installed, it 
 
 ## Scripts
 
-| Script               | What it does                                   |
-| -------------------- | ---------------------------------------------- |
-| `pnpm dev`           | Starts the development server                  |
-| `pnpm build`         | Builds the site for production                 |
-| `pnpm start`         | Serves that build                              |
-| `pnpm typecheck`     | Checks the types                               |
-| `pnpm lint`          | Runs ESLint                                    |
-| `pnpm format`        | Formats every file with Prettier               |
-| `pnpm format:check`  | Says what isn't formatted, and changes nothing |
-| `pnpm build:package` | Builds the npm package in `dist`               |
+| Script               | What it does                                              |
+| -------------------- | --------------------------------------------------------- |
+| `pnpm dev`           | Starts the development server                             |
+| `pnpm build`         | Builds the site for production                            |
+| `pnpm start`         | Serves that build                                         |
+| `pnpm typecheck`     | Checks the types                                          |
+| `pnpm lint`          | Runs ESLint                                               |
+| `pnpm format`        | Formats every file with Prettier                          |
+| `pnpm format:check`  | Says what isn't formatted, and changes nothing            |
+| `pnpm build:package` | Builds the npm package in `dist`                          |
+| `pnpm test:package`  | Tests `npx tonette` and the codes it reads, after a build |
 
-Before you push, run `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm build`.
+Before you push, run `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm build`. After a change to the package, also `pnpm build:package` and `pnpm test:package`.
 
 ## Icons
 
@@ -91,8 +92,10 @@ Build the package, put it in one file and install that:
 ```bash
 pnpm build:package
 cd dist && npm pack
-npm install /path/to/tonette/dist/tonette-0.1.0.tgz
+npm install /path/to/tonette/dist/tonette-0.2.0.tgz
 ```
+
+To try the command, run `node /path/to/tonette/dist/cli.js add <code>` there. It installs the package from npm unless the app has this version.
 
 Run the last one in the app. After another build, package managers may keep the old copy, as the version is the same. Remove `tonette` from the app and install it again.
 
@@ -105,7 +108,7 @@ Run the last one in the app. After another build, package managers may keep the 
 
 You need to be signed in with `npm login`. A version that's published can't be changed, only followed by a new one. The picture in its README comes from this repository on GitHub, so it only shows once that's public.
 
-The site's prompt asks for `packageVersion` or later, so publish before you put the site live.
+The site's command runs the latest version on npm. So publish first, and put what needs the new version on the site after.
 
 ## Design rules
 

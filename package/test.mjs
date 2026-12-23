@@ -340,7 +340,23 @@ test("remove takes out what add put in, and keeps what's still used", () => {
   assert.match(said, /still installed, as app\/page\.tsx uses it/);
 });
 
-test("somewhere that isn't a React app, it says so", () => {
-  assert.match(project({}, {}).run("add", bell).said, /React app/);
+test("the sounds aren't saved twice before the layout has them", () => {
+  const app = project({ "app/layout.js": layout("<Shell />") }, NEXT);
+  app.run("add", bell, "--yes");
+  app.run("add", glass, "--yes");
+  assert.match(app.read("app/sounds.js"), /material: "glass"/);
+  assert.ok(!app.has("app/tonette-sounds.js"));
+});
+
+test("without React it saves the sounds, and says how to play them", () => {
+  const app = project({ "src/main.js": "" }, { vite: "7" });
+  const { status, said } = app.run("add", bell, "--yes");
+  assert.equal(status, 0, said);
+  assert.match(said, /tonette\/vanilla.*from "\.\/sounds"/s);
+  assert.ok(app.has("src/sounds.js"));
+});
+
+test("what it can't do, it says", () => {
+  assert.match(project({}, {}).run("add").said, /React app/);
   assert.match(project({}, {}).run("dance").said, /no such command/);
 });

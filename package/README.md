@@ -12,14 +12,18 @@ Interface sounds for the web, made by code. Add one line and your React app has 
 ## Install
 
 ```bash
-npm install tonette
+npx tonette@latest add
 ```
 
-Or `pnpm add tonette`, `yarn add tonette` or `bun add tonette`. It needs React 18 or later. [Without React](#without-react) works too.
+It installs the package and adds `<Sounds />` to your layout, in Next.js and Vite apps with React 18 or later. It shows you the change and asks first.
 
-## Use it
+Want sounds of your own? Design them at [tonette.maybepratik.com](https://tonette.maybepratik.com). It gives you this command with a code that holds your whole set. Run it again with a new code to update them.
 
-Put `<Sounds />` in your layout, once:
+`npx tonette@latest remove` takes it all out. [Without React](#without-react) works too.
+
+## By hand
+
+Install it with `npm install tonette`, `pnpm add tonette`, `yarn add tonette` or `bun add tonette`. Then put `<Sounds />` in your layout, once:
 
 ```tsx
 import { Sounds } from "tonette";

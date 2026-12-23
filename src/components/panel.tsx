@@ -11,7 +11,7 @@ import { PanelHead } from "@/components/panel-head";
 import { AllSounds, OneSound } from "@/components/panel-settings";
 import { TryNote } from "@/components/try-note";
 import { downloadWav } from "@/lib/download";
-import { installPrompt } from "@/lib/prompt";
+import { addCommand } from "@/lib/install";
 import { soundNames } from "@/lib/sounds";
 import { onOpenEditor, useStudio } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -34,7 +34,7 @@ const subscribeWide = (onChange: () => void) => {
  * and grows back out of it (panel.module.css).
  */
 export function Panel() {
-  const { sounds, all, active } = useStudio();
+  const { sounds, all, active, manager } = useStudio();
   // Closed to begin with, so the page comes first. Wide screens and phones
   // each have their own state, as a sheet covers what a panel doesn't.
   const [panelOpen, setPanelOpen] = useState(false);
@@ -115,9 +115,9 @@ export function Panel() {
           >
             <CopyButton
               variant="primary"
-              label="Copy prompt"
+              label="Copy command"
               className="h-9 flex-1"
-              text={() => installPrompt(sounds)}
+              text={() => addCommand(manager, sounds)}
             />
             <button
               type="button"

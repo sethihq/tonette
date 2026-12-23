@@ -1,13 +1,13 @@
 "use client";
 
 import { IconArrowInbox } from "@/components/icons";
-import type { ReactNode } from "react";
+import { useDeferredValue, type ReactNode } from "react";
 import { buttonClass } from "@/components/button";
 import { CopyButton } from "@/components/copy-button";
 import { Segmented } from "@/components/segmented";
 import { download, downloadWav } from "@/lib/download";
 import { consoleCode, fileCode } from "@/lib/export";
-import { installCommand, managers } from "@/lib/install";
+import { addCommand, installCommand, managers } from "@/lib/install";
 import { installPrompt, soundsFile } from "@/lib/prompt";
 import { packageName } from "@/lib/site";
 import { soundIds, soundNames, type SoundId } from "@/lib/sounds";
@@ -33,12 +33,12 @@ const text = (code: string) => new Blob([code], { type: "text/plain" });
 
 function Code({
   label,
-  wrap = false,
+  wrap,
   children,
 }: {
   label: string;
-  /** For words, which read badly on one long line. */
-  wrap?: boolean;
+  /** For words, or a code, which read badly on one long line. */
+  wrap?: "words" | "anywhere";
   children: string;
 }) {
   return (
@@ -48,6 +48,7 @@ function Code({
       className={cn(
         "max-h-40 quiet-scrollbar overflow-auto rounded-3xl px-5 py-4 font-mono text-xs/[1.7] text-foreground focus-visible:halo-inside",
         wrap && "whitespace-pre-wrap",
+        wrap === "anywhere" && "break-all",
       )}
     >
       <code>{children}</code>
@@ -75,11 +76,11 @@ function Row({
   );
 }
 
-/** The edited sounds for someone's project: as a prompt, or by hand. */
+/** The edited sounds for someone's project: a command, a prompt, or by hand. */
 export function Install() {
   const { sounds, active, manager } = useStudio();
-  const prompt = installPrompt(sounds);
-  const command = installCommand(manager);
+  // Not while a slider moves: it can wait until that's drawn.
+  const add = addCommand(manager, useDeferredValue(sounds));
 
   return (
     <section
@@ -93,35 +94,10 @@ export function Install() {
             Install
           </h2>
           <p className="text-body text-pretty">
-            Paste this to your coding agent. It adds all {soundIds.length}{" "}
-            sounds to your React app as you designed them, and a panel on
-            localhost to change them later. Then it suggests where others could
-            play, and you choose. Changed something here? Copy it again to
-            update.
-          </p>
-        </div>
-
-        <div className="overflow-hidden rounded-3xl bg-card">
-          <div className="flex items-center justify-between border-b p-3 pl-5">
-            <span className="text-sm/[1.5]">Prompt</span>
-            <CopyButton
-              variant="primary"
-              label="Copy prompt"
-              text={() => prompt}
-            />
-          </div>
-          <Code label="The prompt" wrap>
-            {prompt}
-          </Code>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-title">By hand</h2>
-          <p className="text-body text-pretty">
-            Install the package, save your sounds next to your layout, and add
-            one line to it.
+            Run this in your React app. It adds all {soundIds.length} sounds
+            exactly as you designed them, and the panel to keep changing them
+            there. That one shows on localhost only. It asks before it changes
+            anything. Changed something here? Copy it again to update.
           </p>
         </div>
 
@@ -135,9 +111,54 @@ export function Install() {
               bare
               className="w-60"
             />
-            <CopyButton label="Copy" text={() => command} />
+            <CopyButton
+              variant="primary"
+              label="Copy"
+              text={() => addCommand(manager, sounds)}
+            />
           </div>
-          <Code label="Install command">{command}</Code>
+          <Code label="The command" wrap="anywhere">
+            {add}
+          </Code>
+        </div>
+        {manager === "yarn" && (
+          <p className="text-body text-pretty">
+            Yarn 1 can’t run this. Use the one for npm: it still installs with
+            Yarn.
+          </p>
+        )}
+      </div>
+
+      <div className="flex items-center justify-between gap-6 max-sm:flex-col max-sm:items-start max-sm:gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-title">With a coding agent</h2>
+          <p className="text-body text-pretty">
+            This prompt has it run the same command, then suggest where other
+            sounds could play. You choose which.
+          </p>
+        </div>
+        <CopyButton
+          label="Copy prompt"
+          text={() => installPrompt(sounds)}
+          className="shrink-0"
+        />
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-title">By hand</h2>
+          <p className="text-body text-pretty">
+            Install the package, save your sounds next to your layout, and add
+            one line to it.
+          </p>
+        </div>
+
+        <div className="overflow-hidden rounded-3xl bg-card">
+          <div className="flex items-center justify-between border-b p-3 pl-5">
+            <span className="text-sm/[1.5]">Terminal</span>
+            <CopyButton label="Copy" text={() => installCommand(manager)} />
+          </div>
+          <Code label="Install command">{installCommand(manager)}</Code>
         </div>
 
         <div className="overflow-hidden rounded-3xl bg-card">

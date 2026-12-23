@@ -1,5 +1,6 @@
 import { Examples } from "@/components/examples";
 import { Checker } from "@/components/checker";
+import { HowItWorks } from "@/components/how-it-works";
 import { Install } from "@/components/install";
 import { MatchSite } from "@/components/match-site";
 import { PageSounds } from "@/components/page-sounds";
@@ -37,12 +38,16 @@ export default function Home() {
               <p className="text-body text-pretty">
                 Design UI sound effects for your website or app. Press anything
                 below to hear it and change it, and the others move with it, so
-                they stay one set. Then install the set in your project. There
-                are no audio files: every sound is made by code as it plays.
+                they stay one set. Then one command puts the set in your
+                project, and brings this same panel to keep tuning it there, on
+                localhost only. There are no audio files: every sound is made by
+                code as it plays.
               </p>
             </div>
             <MatchSite />
           </header>
+
+          <HowItWorks />
 
           <Examples />
 

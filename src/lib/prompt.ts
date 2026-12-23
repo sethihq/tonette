@@ -1,5 +1,6 @@
 import type { Sound } from "./engine";
-import { packageName, packageVersion } from "./site";
+import { addCommand } from "./install";
+import { packageName } from "./site";
 import type { SoundId } from "./sounds";
 import { soundsCode } from "./sounds-code";
 
@@ -53,53 +54,26 @@ I designed a set of interface sounds. Add them to this project with the npm pack
 
 The package has a React component, \`<Sounds />\`, that goes in the root layout once. Buttons, switches, checkboxes, tabs, menus, dialogs, accordions and sliders then sound by themselves, with no handlers. In development it also shows a small panel for changing the sounds in the app. Production builds leave that out.
 
-The project may have some or all of this from an earlier time. Then it's an update: go through the same steps, change only what's different, and never add anything twice.
+The project may have it from an earlier time. Then this updates it.
 
-## 1. Install the package
+## 1. Run this
 
-If \`${packageName}\` isn't a dependency yet, install it with the package manager this project already uses. Its lockfile tells you which. It's a normal dependency, not a development one, because the sounds play in production too. With several packages in one repository, it goes in the app that renders the page.
+Run it in the folder of the app that renders the page. The code at the end holds my whole design, so copy it exactly.
 
-If it's there already, leave its version alone unless it's older than ${packageVersion}.
-
-## 2. Save the sounds
-
-Find where \`<Sounds />\` from \`${packageName}\` is rendered. If it isn't yet, that's step 3, and the file goes near the root layout. ${WHERE}
-
-These are all ${Object.keys(sounds).length} sounds, so they stay as I designed them when the package's own change. Each replaces the whole entry with the same name, also where it was tuned in this app since. If that object has other names too, those are sounds this project added itself: keep them.
-
-\`\`\`ts
-${soundsFile(sounds).trim()}
+\`\`\`bash
+${addCommand("npm", sounds)} --yes
 \`\`\`
 
-${EXACTLY} In a project without TypeScript, leave out the import and \`satisfies SoundSet\`.
+It installs \`${packageName}\` with the package manager the project uses, saves my sounds in a file and adds \`<Sounds />\` to the root layout. If it says that something is left to add by hand, add exactly that. If it can't run here, don't write the sounds yourself: tell me what it said.
 
-## 3. Render it once
+Don't change the values in the sounds file.
 
-Skip this if \`<Sounds />\` is already rendered. Otherwise put it in the root layout, after the rest of the page. In the Next.js App Router that's inside \`<body>\` in \`app/layout\`, and it needs no \`"use client"\` there. In the Pages Router it's \`pages/_app\`, and with Vite it's the top component.
-
-\`\`\`tsx
-import { Sounds } from "${packageName}";
-import { sounds } from "./sounds";
-
-<Sounds sounds={sounds} />
-\`\`\`
-
-If this project doesn't use React, use \`${packageName}/vanilla\` instead, in code that runs in the browser once as the page loads. It has no panel. The type \`SoundSet\` comes from there as well.
-
-\`\`\`ts
-import { listen, setSounds } from "${packageName}/vanilla";
-import { sounds } from "./sounds";
-
-setSounds(sounds);
-listen();
-\`\`\`
-
-## 4. Check it
+## 2. Check it
 
 1. Run the project's type check, and its linter if it has one.
 2. Start the app in development if you can, and see that it loads without errors. If you can look at the page, the panel is at the bottom right.
 
-## 5. Suggest where other sounds fit, and wait
+## 3. Suggest where other sounds fit, and wait
 
 \`<Sounds />\` sees that a button was pressed, but not whether a save worked. The app has to say that itself, in client code, right where the outcome is known:
 

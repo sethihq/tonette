@@ -384,20 +384,30 @@ const apply = (changes: Change[]) => {
     else writeFileSync(file, code);
 };
 
-const byHand = (from: string | null) =>
-  [
-    `import { Sounds } from "${packageName}";`,
-    ...(from ? [`import { sounds } from "${from}";`] : []),
-    "",
-    from ? "<Sounds sounds={sounds} />" : "<Sounds />",
-  ].map((line) => (line ? `    ${line}` : ""));
+/** What goes in the layout, or without React in the code the page starts with. */
+const byHand = (from: string | null, react = true) =>
+  !react
+    ? [
+        `import { listen, setSounds } from "${packageName}/vanilla";`,
+        `import { sounds } from "${from}";`,
+        "",
+        "setSounds(sounds);",
+        "listen();",
+      ].map((line) => (line ? `    ${line}` : ""))
+    : [
+        `import { Sounds } from "${packageName}";`,
+        ...(from ? [`import { sounds } from "${from}";`] : []),
+        "",
+        from ? "<Sounds sounds={sounds} />" : "<Sounds />",
+      ].map((line) => (line ? `    ${line}` : ""));
 
 async function add(code: string | undefined, yes: boolean) {
   const sounds = code === undefined ? null : fromCode(code);
   const packages = dependencies();
-  if (!packages.react)
+  const react = !!packages.react;
+  if (!react && !sounds)
     throw new Stop(
-      `This doesn't look like a React app. If it's in another folder, run this there. Without React, see "Without React" in ${GUIDE}`,
+      `This isn't a React app. See "Without React" in ${GUIDE}, or run this in the folder of your app.`,
     );
   const changes: Change[] = [];
   /** What's left for the person, if this can't do it. */
@@ -405,7 +415,7 @@ async function add(code: string | undefined, yes: boolean) {
 
   const files = sources();
   const [has, ...others] = rendered(files);
-  const place = has ? null : placeOf(packages);
+  const place = has || !react ? null : placeOf(packages);
   const typed = existsSync(join(root, "tsconfig.json"));
   // Next.js makes a page of everything in `pages`, so not in there.
   const near = has ?? place?.file;
@@ -433,6 +443,18 @@ async function add(code: string | undefined, yes: boolean) {
 
   if (sounds) {
     let target: string | null = null;
+    const extension = typed ? "ts" : "js";
+    if (!from) {
+      // One from before that nothing uses yet, as when the layout was left to
+      // the person.
+      const file = join(folder, `sounds.${extension}`);
+      const other = join(folder, `tonette-sounds.${extension}`);
+      target =
+        [other, file].find(
+          (file) => existsSync(file) && MARK.test(read(file)),
+        ) ?? null;
+      if (target) from = { file: target, name: "sounds" };
+    }
     if (from) {
       const next = updated(read(from.file), from.name, sounds);
       if (!next)
@@ -454,7 +476,6 @@ async function add(code: string | undefined, yes: boolean) {
           about: `${next.changed.length} of 44 sounds`,
         });
     } else {
-      const extension = typed ? "ts" : "js";
       // Not over a file of theirs that happens to have the name.
       const name = ["sounds", "tonette-sounds"].find(
         (name) => !existsSync(join(folder, `${name}.${extension}`)),
@@ -508,6 +529,7 @@ async function add(code: string | undefined, yes: boolean) {
             near
               ? pathFrom(near)
               : `./${basename(target).replace(/\.\w+$/, "")}`,
+            react,
           );
       }
     }
@@ -549,6 +571,10 @@ async function add(code: string | undefined, yes: boolean) {
   console.log(
     `\n${green("✓")} ${bold(has ? "Your sounds are updated." : "Your sounds are in.")}`,
   );
+  if (!react)
+    return console.log(
+      `\nPut this in code that runs in the browser once, as your page loads:\n\n${left.join("\n")}\n\nThe panel to change them in your app needs React, so change these on\n${SITE} and run its command again.`,
+    );
   if (left.length) {
     const where = near ? show(near) : "your root layout";
     console.log(

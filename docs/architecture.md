@@ -15,7 +15,7 @@
 Tonette is a site and an npm package. The sounds are edited and played in the browser. The server only reads the design of other sites. There's no database and there are no accounts.
 
 <p align="center">
-  <img src="images/architecture.png" alt="In the browser, the panel and examples change the store, the store feeds the engine, and the checker measures what the engine plays. On the server, /design reads another site for the store. The store's sounds go into a prompt or a file, for your project, which plays them with the package from npm." width="960">
+  <img src="images/architecture.png" alt="In the browser, the panel and examples change the store, the store feeds the engine, and the checker measures what the engine plays. On the server, /design reads another site for the store. The store's sounds go into a command or a file, for your project, which plays them with the package from npm." width="960">
 </p>
 
 ## Routes
@@ -45,20 +45,25 @@ Every change goes through `change()` in `store.ts`, with a label. That's what ma
 
 ## Installing
 
-`package/build.mjs` makes the npm package in `dist`. It has three parts:
+`package/build.mjs` makes the npm package in `dist`. It has four parts:
 
-| File         | What it is                                                               |
-| ------------ | ------------------------------------------------------------------------ |
-| `index.js`   | `<Sounds />`, `useMuted` and `play`, for React                           |
-| `vanilla.js` | The same without React or the panel                                      |
-| `panel.js`   | The panel. `<Sounds />` loads it in development, and production drops it |
+| File         | What it is                                                                                      |
+| ------------ | ----------------------------------------------------------------------------------------------- |
+| `index.js`   | `<Sounds />`, `useMuted` and `play`, for React                                                  |
+| `vanilla.js` | The same without React or the panel                                                             |
+| `panel.js`   | The panel. `<Sounds />` loads it in development, and production drops it                        |
+| `cli.js`     | `npx tonette`, which puts sounds in a project. It runs in Node and shares nothing with the rest |
 
 The build also puts together the types, the licences of what's inside the panel, and `package.json`. It stops if the README misses a sound or the changelog misses the version.
+
+The command people copy ends in a code, made and read by `src/lib/code.ts`. It holds what's different from one of nine sets: the originals as they were in 0.2.0, and each preset. Those are frozen in `code-sets.ts`, so a code keeps its sounds when the originals change. Most are under a thousand characters. Four of those are a version and a checksum, so one that's cut short is refused.
+
+`package/cli.ts` finds the package manager and the layout, and `package/edit.ts` changes code as text, so nothing else in a file moves. The code comes from a stranger, so reading it only ever gives the 44 names and values their sliders can have.
 
 `prompt.ts` writes the prompt people copy from the site, and `toolbar/prompt.ts` the one from the panel. They share the parts they have in common.
 
 > [!IMPORTANT]
-> A project's `sounds` file leaves out every setting that has its default, to stay short. So the `defaults` in `engine.ts` can never change, or sounds people already have would change with them. The original sounds can: the site's prompt puts all 44 in the file, so nobody depends on them without knowing.
+> A project's `sounds` file leaves out every setting that has its default, to stay short. So the `defaults` in `engine.ts` can never change, or sounds people already have would change with them. The original sounds can: the command puts all 44 in the file, so nobody depends on them without knowing.
 
 ## What's saved
 

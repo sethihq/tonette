@@ -14,11 +14,37 @@
 
 ## Install
 
-### With a prompt
+### With one command
 
-Design your sounds on the site, press **Copy prompt** and paste it to your coding agent, in your own project. It installs `tonette`, saves your sounds, adds `<Sounds />` to your layout and checks that it works. Then it lists a few places where other sounds would fit, and waits for you to choose.
+Design your sounds on the site, press **Copy command** and run it in the folder of your app:
 
-It changes nothing else and doesn't commit. The prompt is plain text, so you can read it first in the Install section.
+```bash
+npx tonette@latest add <code>
+pnpm dlx tonette@latest add <code>
+yarn dlx tonette@latest add <code>
+bunx tonette@latest add <code>
+```
+
+Yarn 1 has no `dlx`, so use the first one there. Whichever you use, it installs the package with what your project's lockfile belongs to.
+
+It shows what it will do and asks first:
+
+- **Installs `tonette`.**
+- **Saves your sounds** in `sounds.ts` next to your layout, or `sounds.js` without TypeScript. If you have a file of that name already, it makes `tonette-sounds.ts`.
+- **Adds `<Sounds />` once** to your layout: `app/layout` or `pages/_app` in Next.js, and the file that renders `<App />` with Vite. It leaves a layout it doesn't recognise alone, and gives you the lines to add.
+
+| Command      | What it does                                               |
+| ------------ | ---------------------------------------------------------- |
+| `add <code>` | Adds the sounds you designed, or updates the ones you have |
+| `add`        | Adds the package with the sounds it comes with             |
+| `remove`     | Takes out `<Sounds />`, your sounds file and the package   |
+| `--yes`      | Goes ahead without asking, for scripts and coding agents   |
+
+The code is your whole set in short: what's different from a set that never changes. So the same code gives the same sounds with every later version. It can only hold sounds. The command reads it as names and numbers within the sliders' ranges, and never runs any of it.
+
+### With a coding agent
+
+Press **Copy prompt** in the Install section and paste it to your agent, in your own project. It runs the same command and checks that it works. Then it lists a few places where other sounds would fit, and waits for you to choose. It doesn't commit.
 
 ### By hand
 
@@ -127,7 +153,7 @@ Anything you leave out uses its default. [Designing a sound](designing-a-sound.m
 
 ## Update your sounds
 
-Change a sound on the site, then copy the prompt again and paste it. The agent finds the sounds you already have and replaces them. Sounds you added under names of your own stay. By hand, download `sounds.ts` again and replace the old one.
+Change a sound on the site, copy the command again and run it. It replaces the sounds you already have, and leaves your layout alone. Sounds you added under names of your own stay. If you changed the file in your project since, it says which sounds it would replace and asks first. By hand, download `sounds.ts` again and replace the old one.
 
 You can also change them in your app, with [the panel](toolbar.md#keep-your-changes). The site doesn't know about those changes, so the last one you put in your code is the one that counts.
 
