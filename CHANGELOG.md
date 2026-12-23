@@ -2,13 +2,28 @@
 
 What's new in the `tonette` package on npm. Before 1.0, a new middle number can change how something works or sounds, and a new last number doesn't.
 
-## 0.2.0
+<!-- The site's changelog page is made from this. A version is `## 1.2.3 - 2026-12-31`, with a line about it if it's a big one, then lists under Added, Improved, Fixed and Removed, in that order. Without a date it isn't out yet, and the site leaves it out. -->
 
-TODO
+## 0.2.0 - 2026-12-23
 
-## 0.1.0
+Your sounds now go from the site to your project with one command.
+
+### Added
+
+- `npx tonette add <code>` installs the package, saves the sounds you designed and adds `<Sounds />` to your layout. It shows you the change and asks first.
+- The code in that command holds your whole set exactly, and always gives the same sounds.
+- Run it again with a new code to update your sounds. Ones you added yourself stay.
+- `npx tonette remove` takes it all out again.
+
+### Improved
+
+- The package's page on npm links to the site.
+
+## 0.1.0 - 2026-12-23
 
 The first version.
+
+### Added
 
 - `<Sounds />` gives a React app its sounds: buttons, switches, checkboxes, tabs, menus, dialogs, accordions and sliders.
 - 44 sounds, made by code as they play. There are no audio files.
